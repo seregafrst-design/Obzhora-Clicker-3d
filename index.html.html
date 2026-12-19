@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Обжора Кликер</title>
+<style>
+:root{
+  --bg:#f6f2ea; --panel:#fff8ee; --text:#2b2620; --accent:#e8863a;
+  --accent2:#2f9e63; --gold:#f2b53b; --shadow:0 3px 14px rgba(60,40,10,.16);
+  --skin1:#f7cf9f; --skin2:#edb97c; --beard:#5b3a24; --hair:#6b4a2c;
+  --cap:#e0522e; --capsh:#c94422; --shirt:#2f7fbf; --pants:#4a5a68;
+}
+.dark{--bg:#1d1c22; --panel:#2a2932; --text:#ece7dc; --skin1:#ecc9a3; --skin2:#d9aa76; --shadow:0 3px 16px rgba(0,0,0,.5); --beard:#6f4a2e; --hair:#7f5a38; --cap:#ff6b4a; --capsh:#e0522e; --shirt:#4aa6e8; --pants:#6a7a88;}
+*{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:radial-gradient(circle at 50% 0%, #e8dcc8, var(--bg)); color:var(--text); overflow-x:hidden; transition:background .3s,color .3s; touch-action:manipulation;}
+#app{max-width:540px; margin:0 auto; padding:10px; min-height:100vh; display:flex; flex-direction:column; gap:10px;}
+header{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px;}
+h1{font-size:1.15rem; letter-spacing:.2px;}
+.top-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+.coin-box{background:var(--panel); border-radius:15px; padding:8px 15px; font-weight:800; box-shadow:var(--shadow); font-size:1.05rem; border:1px solid rgba(0,0,0,.05);}
+.coin-box span{color:var(--gold);}
+.btn{background:var(--accent); color:#fff; border:none; border-radius:12px; padding:9px 14px; font-size:.95rem; font-weight:700; cursor:pointer; box-shadow:0 2px 8px rgba(200,100,20,.25); transition:transform .08s, filter .15s;}
+.btn:active{transform:scale(.95);}
+.btn.small{font-size:.8rem; padding:6px 11px;}
+#scene{flex:1; background:radial-gradient(circle at 50% 130%, #eadbc6, #d6c3aa 80%); border-radius:24px; overflow:hidden; box-shadow:var(--shadow); position:relative; min-height:330px; display:flex; align-items:flex-end; justify-content:center; touch-action:manipulation;}
+.fx{position:absolute; pointer-events:none; z-index:2; width:100%; height:100%; top:0; left:0; overflow:hidden;}
+.fx span{position:absolute; font-size:1.5rem; font-weight:900; color:#c0392b; text-shadow:0 1px 4px #fff9, 0 0 14px rgba(200,40,20,.35); animation:fadeUp .95s cubic-bezier(.2,.7,.2,1) forwards;}
+@keyframes fadeUp{0%{opacity:1; transform:translateY(0) scale(1) rotate(0deg);}100%{opacity:0; transform:translateY(-110px) scale(1.9) rotate(18deg);}}
+#stage{position:relative; z-index:3; cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:manipulation; transform-origin:bottom center; will-change:transform;}
+#man{filter:drop-shadow(0 10px 14px rgba(40,25,5,.35)); transition:transform .09s ease;}
+#man.popped{transform:scale(1.16) translateY(-6px);}
+#man.grow{transition:transform .4s cubic-bezier(.3,.7,.3,1);}
+#glow{position:absolute; width:220px; height:120px; bottom:-30px; left:50%; transform:translateX(-50%); background:radial-gradient(ellipse at center, rgba(242,181,59,.35), transparent 70%); pointer-events:none; z-index:1; filter:blur(2px);}
+#hud{position:absolute; top:10px; left:0; right:0; z-index:6; display:flex; justify-content:center; pointer-events:none;}
+#hud .rise{background:rgba(40,25,5,.72); color:#fff9e6; border-radius:22px; padding:6px 16px; font-weight:800; font-size:.95rem; backdrop-filter:blur(4px); box-shadow:0 2px 10px rgba(0,0,0,.3);}
+.food-row{display:flex; gap:7px; overflow-x:auto; padding:6px 0; scrollbar-width:none;}
+.food-row::-webkit-scrollbar{display:none;}
+.food{background:var(--panel); border-radius:13px; padding:9px 14px; font-size:.87rem; white-space:nowrap; box-shadow:var(--shadow); cursor:pointer; transition:transform .08s, box-shadow .1s; border:1px solid rgba(0,0,0,.04);}
+.food:active{transform:scale(.94);}
+.food.sale{box-shadow:0 0 0 2px var(--gold), var(--shadow);}
+#log{background:var(--panel); border-radius:15px; padding:10px 13px; font-size:.85rem; line-height:1.5; max-height:92px; overflow-y:auto; box-shadow:var(--shadow);}
+#bar-wrap{background:var(--panel); border-radius:15px; padding:11px 13px; box-shadow:var(--shadow);}
+.progress{height:20px; background:#ddd6c8; border-radius:11px; overflow:hidden; margin-top:7px; position:relative;}
+.progress>div{height:100%; width:0%; background:linear-gradient(90deg,#e8863a,var(--gold)); transition:width .3s; border-radius:11px;}
+.stats{display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:.86rem; background:var(--panel); border-radius:15px; padding:11px; box-shadow:var(--shadow);}
+.meter{display:flex; justify-content:space-between; gap:6px;}
+#toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#2f9e63; color:#fff; padding:11px 20px; border-radius:32px; font-weight:700; box-shadow:0 4px 16px rgba(0,0,0,.35); opacity:0; pointer-events:none; transition:opacity .3s; z-index:50; max-width:92vw; text-align:center;}
+#shop{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+.shop-card{background:var(--panel); border-radius:15px; padding:11px; box-shadow:var(--shadow); cursor:pointer; transition:transform .08s, border .12s; border:1px solid transparent;}
+.shop-card:active{transform:scale(.96);}
+.shop-card h3{font-size:.92rem;}
+.shop-card p{font-size:.78rem; opacity:.8; line-height:1.35;}
+.badge{font-size:.68rem; background:var(--gold); border-radius:8px; padding:2px 8px; font-weight:800; color:#3a2a10;}
+.footer-note{font-size:.72rem; opacity:.6; text-align:center; padding:4px;}
+@media (max-width:400px){h1{font-size:1rem;} #scene{min-height:250px;} #man svg{width:190px!important; height:230px!important;}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>🍔 Обжора Кликер</h1>
+  <div class="top-row">
+    <button class="btn small" id="themeBtn">🌙 Тёмная</button>
+    <div class="coin-box">🪙 <span id="coinText">0</span></div>
+  </div>
+</header>
+
+<div id="scene" aria-label="Кликни на Обжору">
+  <div class="fx" id="fx"></div>
+  <div id="glow"></div>
+  <div id="stage">
+    <div id="man"></div>
+  </div>
+</div>
+
+<div class="food-row" id="foodRow"></div>
+
+<div id="bar-wrap">
+  <div style="display:flex; justify-content:space-between; font-size:.86rem;">
+    <span>Уровень <span id="lvlText">1</span></span>
+    <span id="xpText">0 / 10</span>
+  </div>
+  <div class="progress"><div id="xpBar"></div></div>
+  <div style="display:flex; justify-content:space-between; font-size:.82rem; margin-top:9px;">
+    <span>💪 Сила: <span id="powerText">1</span></span>
+    <span>⚖️ Вес: <span id="weightText">80</span> кг</span>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="meter"><span>🍽️ За клик</span><b id="perClick">1</b></div>
+  <div class="meter"><span>⚡ Авто/сек</span><b id="perSec">0</b></div>
+  <div class="meter"><span>🔥 Множитель</span><b id="multText">×1</b></div>
+  <div class="meter"><span>🎯 До уровня</span><b id="toLevel">10</b></div>
+</div>
+
+<div id="shop"></div>
+
+<div id="log">Тапай по Обжоре — он ест и толстеет. Купи еду: он растёт и ест сам.</div>
+<div class="footer-note">Телефон · планшет · компьютер · безлимитные уровни</div>
+</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const save=()=>localStorage.setItem('obzhora_save',JSON.stringify(S));
+let S={
+  coins:0, total:0, level:1, xp:0, next:10, power:1, weight:80, mult:1,
+  auto:0, perClick:1, eaten:0, theme:'light', clicks:0,
+  foods:[0,0,0,0,0,0,0],
+  boosts:{double:0, crit:0, magnet:0}
+};
+try{const d=localStorage.getItem('obzhora_save'); if(d){S=JSON.parse(d); S.foods=S.foods||[0,0,0,0,0,0,0]; S.boosts=S.boosts||{double:0,crit:0,magnet:0};}}catch(e){}
+
+const FOOD=[
+  {name:'🍔 Бургер', cost:15, w:2, p:1},
+  {name:'🍕 Пицца', cost:45, w:5, p:2},
+  {name:'🌭 Хот-дог', cost:120, w:12, p:4},
+  {name:'🍗 Курица', cost:340, w:30, p:9},
+  {name:'🥩 Стейк', cost:900, w:75, p:22},
+  {name:'🦞 Омар', cost:2400, w:180, p:55},
+  {name:'🎂 Торт', cost:6500, w:450, p:140}
+];
+const BOOST=[
+  {key:'double', name:'×2 порция', desc:'Каждый клик даёт в 2 раза больше', cost:500},
+  {key:'crit', name:'Крит. укус', desc:'~10% шанс укусить ×5', cost:1200},
+  {key:'magnet', name:'Магнит', desc:'+1 монета в секунду сама', cost:800}
+];
+
+function fmt(n){return Math.round(n).toLocaleString('ru-RU');}
+
+function manSVG(w,h){
+  const fat=Math.min(1, (S.weight-80)/1400);
+  const bellyW=62+fat*46, bellyH=46+fat*34, headR=46+fat*14, shirtCol=S.level>20?'#1f6fa8':'var(--shirt)';
+  return `<svg viewBox="0 0 220 260" width="${w}" height="${h}" xmlns="http://www.w3.org/2000/svg" style="overflow:visible;">
+    <defs>
+      <radialGradient id="sk" cx="45%" cy="35%">
+        <stop offset="0%" stop-color="var(--skin1)"/><stop offset="100%" stop-color="var(--skin2)"/>
+      </radialGradient>
+      <radialGradient id="capG" cx="40%" cy="25%">
+        <stop offset="0%" stop-color="var(--cap)"/><stop offset="100%" stop-color="var(--capsh)"/>
+      </radialGradient>
+      <radialGradient id="shirtG" cx="50%" cy="40%">
+        <stop offset="0%" stop-color="${shirtCol}"/><stop offset="100%" stop-color="#1d5f8c"/>
+      </radialGradient>
+      <linearGradient id="pantsG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="var(--pants)"/><stop offset="100%" stop-color="#35404d"/>
+      </linearGradient>
+      <filter id="bd"><feGaussianBlur stdDeviation="2.4"/></filter>
+    </defs>
+
+    <!-- тень на земле -->
+    <ellipse cx="110" cy="248" rx="${80+fat*50}" ry="9" fill="#000" opacity=".18" filter="url(#bd)"/>
+
+    <!-- ноги -->
+    <ellipse cx="88" cy="238" rx="17" ry="22" fill="url(#pantsG)"/>
+    <ellipse cx="132" cy="238" rx="17" ry="22" fill="url(#pantsG)"/>
+    <ellipse cx="88" cy="252" rx="15" ry="9" fill="#3a2a1a"/>
+    <ellipse cx="132" cy="252" rx="15" ry="9" fill="#3a2a1a"/>
+
+    <!-- живот / торс: тем больше вес, тем больше -->
+    <ellipse cx="110" cy="176" rx="${bellyW}" ry="${bellyH}" fill="url(#sk)"/>
+    <ellipse cx="116" cy="168" rx="${bellyW*.55}" ry="${bellyH*.4}" fill="var(--skin2)" opacity=".35"/>
+
+    <!-- рубашка распахнутая -->
+    <path d="M78 150 Q110 128 142 150 L150 210 Q110 238 70 210 Z" fill="url(#shirtG)" stroke="#16405e" stroke-width="1.6"/>
+    <path d="M110 150 Q110 195 110 218" stroke="#16405e" stroke-width="1.4" opacity=".5"/>
+
+    <!-- голова -->
+    <circle cx="110" cy="108" r="${headR}" fill="url(#sk)" stroke="#d9a96f" stroke-width="1.5"/>
+    <ellipse cx="110" cy="126" rx="${headR*.62}" ry="26" fill="var(--skin2)" opacity=".4"/>
+
+    <!-- кепка (профессиональная, с козырьком) -->
+    <ellipse cx="110" cy="${88-headR*0.18}" rx="${headR*0.92}" ry="19" fill="url(#capG)"/>
+    <path d="M${110-headR*0.8} ${96-headR*0.18} Q110 ${66-headR*0.18} ${110+headR*0.8} ${96-headR*0.18} Z" fill="url(#capG)"/>
+    <path d="M${110-headR*0.82} ${99-headR*0.18} L${110-headR*0.6} ${118} Q110 ${126} ${110+headR*0.6} ${118} L${110+headR*0.82} ${99-headR*0.18}" fill="none" stroke="#a3361c" stroke-width="2"/>
+    <rect x="${110-headR*0.5}" y="${84-headR*0.18}" width="${headR}" height="5" rx="2" fill="#f2b53b"/>
+    <circle cx="${110+headR*0.55}" cy="${82-headR*0.18}" r="3.6" fill="#fff" opacity=".9"/>
+
+    <!-- глаза: большие, живые -->
+    <ellipse cx="96" cy="104" rx="15" ry="19" fill="#fff" stroke="#3a2a1a" stroke-width="1.6"/>
+    <ellipse cx="124" cy="104" rx="15" ry="19" fill="#fff" stroke="#3a2a1a" stroke-width="1.6"/>
+    <circle cx="96" cy="104" r="8.4" fill="#2b2b2b"/>
+    <circle cx="124" cy="104" r="8.4" fill="#2b2b2b"/>
+    <circle cx="98.2" cy="101.6" r="3.2" fill="#fff" opacity=".9"/>
+    <circle cx="126.2" cy="101.6" r="3.2" fill="#fff" opacity=".9"/>
+    <ellipse cx="96" cy="106" rx="7" ry="4" fill="#000" opacity=".28"/>
+    <ellipse cx="124" cy="106" rx="7" ry="4" fill="#000" opacity=".28"/>
+
+    <!-- нос -->
+    <ellipse cx="110" cy="120" rx="9" ry="13" fill="#e8b178" stroke="#c98a55" stroke-width="1.2"/>
+
+    <!-- борода: многослойная, реалистичная -->
+    <path d="M80 132 Q66 176 78 206" stroke="var(--beard)" stroke-width="19" fill="none" stroke-linecap="round" opacity=".9"/>
+    <path d="M140 132 Q154 176 142 206" stroke="var(--beard)" stroke-width="19" fill="none" stroke-linecap="round" opacity=".9"/>
+    <path d="M92 134 Q110 162 128 134" stroke="var(--beard)" stroke-width="15" fill="none" stroke-linecap="round"/>
+    <path d="M96 152 Q110 176 124 152" stroke="#6f4b2e" stroke-width="10" fill="none" stroke-linecap="round" opacity=".7"/>
+    <path d="M88 180 Q110 200 132 182" stroke="var(--beard)" stroke-width="14" fill="none" stroke-linecap="round" opacity=".85"/>
+    <ellipse cx="110" cy="200" rx="52" ry="16" fill="var(--beard)" opacity=".45"/>
+
+    <!-- усы -->
+    <path d="M96 130 Q110 140 124 130" stroke="#5b3a24" stroke-width="8" fill="none" stroke-linecap="round"/>
+    <path d="M97 134 Q110 137 123 134" stroke="#7a5536" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>
+
+    <!-- руки (толстые, на животе) -->
+    <ellipse cx="74" cy="168" rx="16" ry="26" fill="url(#sk)" transform="rotate(-28 74 168)"/>
+    <ellipse cx="146" cy="168" rx="16" ry="26" fill="url(#sk)" transform="rotate(28 146 168)"/>
+    <circle cx="66" cy="186" r="11" fill="var(--skin2)"/>
+    <circle cx="154" cy="186" r="11" fill="var(--skin2)"/>
+
+    <!-- еда в руке: меняется от уровня -->
+    <g id="held">
+      ${S.level>12 ? '<circle cx="150" cy="178" r="13" fill="#d9534f"/><ellipse cx="150" cy="170" rx="9" ry="6" fill="#fff" opacity=".5"/>' : S.level>6 ? '<rect x="138" y="172" width="22" height="16" rx="4" fill="#e8a33d"/><rect x="141" y="168" width="16" height="6" rx="2" fill="#6f4a2c"/>' : '<ellipse cx="149" cy="180" rx="12" ry="9" fill="#e07b3a"/><ellipse cx="143" cy="178" rx="5" ry="4" fill="#fff" opacity=".4"/>'}
+    </g>
+
+    <!-- щёки -->
+    <ellipse cx="84" cy="118" rx="7" ry="5" fill="#e0a96a" opacity=".6"/>
+    <ellipse cx="136" cy="118" rx="7" ry="5" fill="#e0a96a" opacity=".6"/>
+  </svg>`;
+}
+
+function renderMan(){
+  const m=$('#man');
+  const w=Math.min(300, 165 + S.weight*0.62);
+  const h=Math.min(360, 210 + S.weight*0.55);
+  m.innerHTML=manSVG(w,h);
+  m.classList.add('grow');
+}
+
+function xpToNext(l){return Math.round(10*Math.pow(1.55,l-1));}
+function gain(n, isAuto){
+  const mult=S.boosts.double?2:1;
+  let amt=n*mult*S.level;
+  if(!isAuto && S.boosts.crit && Math.random()<0.1) amt*=5;
+  S.coins+=amt; S.total+=amt; S.eaten+=1; S.clicks+=1;
+  S.xp+=Math.max(1,Math.floor(amt/3));
+  while(S.xp>=S.next){S.xp-=S.next; S.level++; S.next=xpToNext(S.level); toast('🎉 Уровень '+S.level+'! Обжора ещё толще!');}
+  S.weight=80+S.eaten*0.9+S.level*1.2;
+  S.perClick=1+S.foods.reduce((a,b)=>a+b,0)+Math.floor(S.level/3);
+  renderAll();
+}
+function autoTick(){
+  if(S.auto>0) gain(S.auto,true);
+  if(S.boosts.magnet>0){ S.coins+=1*S.boosts.magnet; renderCoins(); }
+}
+function renderCoins(){ $('#coinText').textContent=fmt(S.coins); }
+function renderAll(){
+  renderCoins();
+  $('#lvlText').textContent=S.level;
+  $('#xpText').textContent=fmt(S.xp)+' / '+fmt(S.next);
+  $('#xpBar').style.width=Math.min(100,(S.xp/S.next)*100)+'%';
+  $('#powerText').textContent=fmt(S.perClick);
+  $('#weightText').textContent=fmt(S.weight);
+  $('#multText').textContent=(S.boosts.double?'×2':'×1')+(S.boosts.crit?' ⚡':'');
+  $('#toLevel').textContent=fmt(Math.max(0,S.next-S.xp));
+  $('#perSec').textContent=fmt(S.auto+(S.boosts.magnet||0));
+  renderMan(); renderFoods(); renderShop();
+  const hud=$('#hud .rise'); if(hud) hud.textContent='🍽️ '+fmt(S.total)+' съедено · ур. '+S.level;
+}
+function renderFoods(){
+  const row=$('#foodRow'); row.innerHTML='';
+  FOOD.forEach((f,i)=>{
+    const owned=S.foods[i];
+    const cost=Math.round(f.cost*Math.pow(1.35,owned));
+    const can=S.coins>=cost;
+    const el=document.createElement('div');
+    el.className='food'+(can?'':' locked')+(i===nextUnlock()?' sale':'');
+    el.innerHTML=`<b>${f.name}</b> · ${owned} шт · 🪙${fmt(cost)}`;
+    el.onclick=()=>{ if(can){ S.coins-=cost; S.foods[i]++; S.auto+=f.p; S.weight+=f.w; toast('Куплено: '+f.name+'! +'+f.w+' кг'); renderAll(); } };
+    row.appendChild(el);
+  });
+}
+function nextUnlock(){ for(let i=0;i<FOOD.length;i++){ if(S.foods[i]===0 && S.coins<Math.round(FOOD[i].cost*Math.pow(1.35,S.foods[i]))) return i; } return -1; }
+function renderShop(){
+  const box=$('#shop'); box.innerHTML='';
+  BOOST.forEach(b=>{
+    const lvl=S.boosts[b.key];
+    const cost=Math.round(b.cost*Math.pow(1.8,lvl));
+    const can=S.coins>=cost;
+    const el=document.createElement('div');
+    el.className='shop-card';
+    el.innerHTML=`<h3>${b.name} <span class="badge">${lvl}</span></h3><p>${b.desc}</p><p style="margin-top:5px;"><b>🪙${fmt(cost)}</b></p>`;
+    el.onclick=()=>{ if(can){ S.coins-=cost; S.boosts[b.key]++; toast(b.name+' улучшен → '+(lvl+1)); renderAll(); } };
+    box.appendChild(el);
+  });
+  const reset=document.createElement('div');
+  reset.className='shop-card';
+  reset.innerHTML='<h3>🔄 Сброс прогресса</h3><p>Начать с нуля (удалит сейв)</p><p style="margin-top:5px;"><b>⚠️ навсегда</b></p>';
+  reset.onclick=()=>{ if(confirm('Точно стереть весь прогресс и начать заново?')){ localStorage.removeItem('obzhora_save'); location.reload(); } };
+  box.appendChild(reset);
+}
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.style.opacity=1;
+  clearTimeout(t._h); t._h=setTimeout(()=>t.style.opacity=0,1700);
+}
+function spawnFloat(x,y,n){
+  const fx=$('#fx'); const s=document.createElement('span');
+  s.textContent='+'+fmt(n);
+  s.style.left=(x-30)+'px'; s.style.top=(y-20)+'px';
+  s.style.animationDelay=(Math.random()*0.08)+'s';
+  fx.appendChild(s); setTimeout(()=>s.remove(),1000);
+}
+
+$('#stage').addEventListener('click',e=>{
+  const r=$('#scene').getBoundingClientRect();
+  const x=e.clientX-r.left, y=e.clientY-r.top;
+  gain(S.perClick,false);
+  const m=$('#man'); m.classList.remove('popped'); void m.offsetWidth; m.classList.add('popped');
+  spawnFloat(x,y,S.perClick);
+});
+$('#stage').addEventListener('touchend',e=>{ e.preventDefault(); },{passive:false});
+
+$('#themeBtn').onclick=()=>{
+  S.theme=(S.theme==='light')?'dark':'light';
+  document.body.classList.toggle('dark',S.theme==='dark');
+  $('#themeBtn').textContent=S.theme==='dark'?'☀️ Светлая':'🌙 Тёмная';
+  save();
+};
+
+document.body.classList.toggle('dark',S.theme==='dark');
+$('#themeBtn').textContent=S.theme==='dark'?'☀️ Светлая':'🌙 Тёмная';
+const hud=document.createElement('div'); hud.id='hud'; hud.innerHTML='<div class="rise">🍽️ 0 съедено · ур. 1</div>'; $('#scene').appendChild(hud);
+renderMan(); renderAll();
+setInterval(autoTick,1000);
+setInterval(save,4000);
+setInterval(()=>{ S.weight=80+S.eaten*0.9+S.level*1.2; renderMan(); },2500);
+</script>
+</body>
+</html>
